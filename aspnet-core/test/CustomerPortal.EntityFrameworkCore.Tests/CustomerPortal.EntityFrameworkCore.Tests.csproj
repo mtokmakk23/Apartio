@@ -3,19 +3,17 @@
   <Import Project="..\..\common.props" />
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
     <RootNamespace>CustomerPortal</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CustomerPortal.EntityFrameworkCore\CustomerPortal.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\CustomerPortal.Application.Tests\CustomerPortal.Application.Tests.csproj" />
-    <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" Version="8.3.2" />
+    <PackageReference Include="Volo.Abp.EntityFrameworkCore.Sqlite" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
   </ItemGroup>
 
 </Project>

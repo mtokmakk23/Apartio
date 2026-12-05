@@ -3,10 +3,7 @@
   <Import Project="..\..\common.props" />
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
     <RootNamespace>Apartio</RootNamespace>
-    <Configurations>Debug;Release;Mikro;Logo</Configurations>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,14 +11,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Allegory.Standart.Filter" Version="1.0.6" />
-    <PackageReference Include="Volo.Abp.Account.HttpApi.Client" Version="8.3.2" />
-    <PackageReference Include="Volo.Abp.Identity.HttpApi.Client" Version="8.3.2" />
-    <PackageReference Include="Volo.Abp.PermissionManagement.HttpApi.Client" Version="8.3.2" />
-    <PackageReference Include="Volo.Abp.TenantManagement.HttpApi.Client" Version="8.3.2" />
-    <PackageReference Include="Volo.Abp.FeatureManagement.HttpApi.Client" Version="8.3.2" />
-    <PackageReference Include="Volo.Abp.SettingManagement.HttpApi.Client" Version="8.3.2" />
-    <PackageReference Include="WebPush" Version="1.0.12" />
+    <PackageReference Include="Volo.Abp.Account.HttpApi.Client" />
+    <PackageReference Include="Volo.Abp.Identity.HttpApi.Client" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.HttpApi.Client" />
+    <PackageReference Include="Volo.Abp.TenantManagement.HttpApi.Client" />
+    <PackageReference Include="Volo.Abp.FeatureManagement.HttpApi.Client" />
+    <PackageReference Include="Volo.Abp.SettingManagement.HttpApi.Client" />
   </ItemGroup>
 
   <ItemGroup>
