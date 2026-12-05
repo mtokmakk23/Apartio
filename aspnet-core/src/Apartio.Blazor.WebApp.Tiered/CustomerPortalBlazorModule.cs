@@ -40,7 +40,6 @@ using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared.Toolbars;
 using Volo.Abp.AspNetCore.Serilog;
 using Volo.Abp.Autofac;
-using Volo.Abp.AutoMapper;
 using Volo.Abp.Caching;
 using Volo.Abp.Caching.StackExchangeRedis;
 using Volo.Abp.DistributedLocking;
@@ -110,7 +109,6 @@ public class CustomerPortalBlazorModule : AbpModule
         ConfigureBundles();
         ConfigureMultiTenancy();
         ConfigureAuthentication(context, configuration);
-        ConfigureAutoMapper();
         ConfigureVirtualFileSystem(hostingEnvironment);
         ConfigureBlazorise(context);
         ConfigureRouter(context);
@@ -291,13 +289,6 @@ public class CustomerPortalBlazorModule : AbpModule
         });
     }
 
-    private void ConfigureAutoMapper()
-    {
-        Configure<AbpAutoMapperOptions>(options =>
-        {
-            options.AddMaps<CustomerPortalBlazorModule>();
-        });
-    }
 
     private void ConfigureSwaggerServices(IServiceCollection services)
     {
@@ -362,8 +353,8 @@ public class CustomerPortalBlazorModule : AbpModule
             app.UseMultiTenancy();
         }
         app.UseDynamicClaims();
-        app.UseAntiforgery();
         app.UseAuthorization();
+        app.UseAntiforgery();
         app.UseSwagger();
         app.UseAbpSwaggerUI(options =>
         {

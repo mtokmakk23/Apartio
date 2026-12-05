@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <!-- Global Target Framework (Easily update from net8.0 to net9.0 here globally) -->
-    <TargetFramework>net9.0</TargetFramework>
+    <!-- Global Target Framework (Easily update from net9.0 to net11.0 here globally) -->
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

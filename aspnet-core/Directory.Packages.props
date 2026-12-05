@@ -2,11 +2,11 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
-    <!-- Centralized .NET 9 & ABP 9 Version Variables -->
-    <AbpVersion>9.3.7</AbpVersion>
-    <LeptonXLiteVersion>4.3.7</LeptonXLiteVersion>
-    <MicrosoftVersion>9.0.23</MicrosoftVersion>
-    <BlazoriseVersion>1.7.0</BlazoriseVersion>
+    <!-- Centralized .NET 11 & ABP 11 Version Variables -->
+    <AbpVersion>11.0.1</AbpVersion>
+    <LeptonXLiteVersion>6.0.1</LeptonXLiteVersion>
+    <MicrosoftVersion>11.0.0</MicrosoftVersion>
+    <BlazoriseVersion>2.2.1</BlazoriseVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Third-Party & Microsoft Packages -->
@@ -86,6 +86,7 @@
     <PackageVersion Include="Volo.Abp.Identity.EntityFrameworkCore" Version="$(AbpVersion)" />
     <PackageVersion Include="Volo.Abp.Identity.HttpApi" Version="$(AbpVersion)" />
     <PackageVersion Include="Volo.Abp.Identity.HttpApi.Client" Version="$(AbpVersion)" />
+    <PackageVersion Include="Volo.Abp.Mapperly" Version="$(AbpVersion)" />
     <PackageVersion Include="Volo.Abp.ObjectExtending" Version="$(AbpVersion)" />
     <PackageVersion Include="Volo.Abp.OpenIddict.Domain" Version="$(AbpVersion)" />
     <PackageVersion Include="Volo.Abp.OpenIddict.Domain.Shared" Version="$(AbpVersion)" />
