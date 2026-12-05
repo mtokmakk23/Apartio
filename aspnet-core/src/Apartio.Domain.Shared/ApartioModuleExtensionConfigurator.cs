@@ -38,7 +38,7 @@ public static class ApartioModuleExtensionConfigurator
             });
             identity.ConfigureUser(user =>
             {
-                user.AddOrUpdateProperty<string>(
+                user.AddOrUpdateProperty<bool>(
                     "IsAdmin",
                     options =>
                     {

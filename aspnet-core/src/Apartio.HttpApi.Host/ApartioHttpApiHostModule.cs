@@ -3,7 +3,7 @@ using Apartio.Middleware;
 using Apartio.MultiTenancy;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Extensions.DependencyInjection;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using OpenIddict.Validation.AspNetCore;
 using System.Security.Cryptography.X509Certificates;
 using Volo.Abp;
