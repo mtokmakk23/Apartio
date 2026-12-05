@@ -1,73 +1,25 @@
-﻿
-using Castle.Core.Resource;
 using Apartio.Communications;
 using Apartio.Configuration.App;
-
 using Apartio.Helpers;
-
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Reporting.NETCore;
-using Microsoft.VisualBasic;
-using Newtonsoft.Json;
-
-using Org.BouncyCastle.Utilities;
-using Spire.Xls;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Mail;
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using Volo.Abp.AspNetCore.Mvc;
-using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Identity;
-using Volo.Abp.PermissionManagement;
 using Volo.Abp.Security.Claims;
 using Volo.Abp.Users;
-using static IdentityServer4.Models.IdentityResources;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Apartio.Controllers;
 
-public class HomeController : AbpController
+public class HomeController(IAppConnectionConfiguration appConnectionConfiguration, IEmailService emailService, IMemoryCache memoryCache, ICurrentUser currentUser, ICurrentPrincipalAccessor principalAccessor, IdentityUserManager userManager, IIdentityUserRepository identityUserRepository) : AbpController
 {
-
-    private readonly IAppConnectionConfiguration _appConnectionConfiguration;
-
-    protected readonly IEmailService _emailService;
-    private readonly IMemoryCache _memoryCache;
-    private readonly ICurrentUser _currentUser;
-    private readonly ICurrentPrincipalAccessor _principalAccessor;
-    private readonly IdentityUserManager _userManager;
-    private readonly IIdentityUserRepository _identityUserRepository;
-
-    public HomeController(  IAppConnectionConfiguration appConnectionConfiguration, IEmailService emailService, IMemoryCache memoryCache, ICurrentUser currentUser, ICurrentPrincipalAccessor principalAccessor, IdentityUserManager userManager, IIdentityUserRepository identityUserRepository)
-    {
-      
-        _appConnectionConfiguration = appConnectionConfiguration;
-       
-        _emailService = emailService;
-        _memoryCache = memoryCache;
-        _currentUser = currentUser;
-        _principalAccessor = principalAccessor;
-        _userManager = userManager;
-        _identityUserRepository = identityUserRepository;
-    }
+    protected readonly IEmailService _emailService = emailService;
 
     public async Task<ActionResult> Index()
     {
-       
         return Redirect("~/swagger");
     }
-
-  
 
     public async Task<object> ResetPassword(string email)
     {
@@ -79,12 +31,14 @@ public class HomeController : AbpController
                 message = "Email Adresi Boş Geçilemez!"
             };
         }
-        var user = (await _identityUserRepository.GetListAsync(emailAddress:email)).FirstOrDefault();
-        if (user != null) {
+
+        var user = (await identityUserRepository.GetListAsync(emailAddress: email)).FirstOrDefault();
+        if (user != null)
+        {
             var password = GeneratePassword();
-            await _userManager.RemovePasswordAsync(user);
-            var result = await _userManager.AddPasswordAsync(user, password);
-            var icerik = Extensions.GetEmailTemplate(_appConnectionConfiguration.SelfUrl, "", string.Join(" ", "Sayın", "<b>", user.Name, user.Surname, "</b>"),
+            await userManager.RemovePasswordAsync(user);
+            var result = await userManager.AddPasswordAsync(user, password);
+            var icerik = Extensions.GetEmailTemplate(appConnectionConfiguration.SelfUrl, "", string.Join(" ", "Sayın", "<b>", user.Name, user.Surname, "</b>"),
   $@"
 Talebiniz doğrultusunda kullanıcı hesabınıza ait şifre sıfırlama işlemi gerçekleştirilmiştir.<br/><br/>
 
@@ -101,7 +55,7 @@ Herhangi bir sorun yaşamanız durumunda bizimle iletişime geçebilirsiniz.<br/
 
 Saygılarımızla...<br/><br/>
 ",
-   _appConnectionConfiguration.ClientUrl);
+   appConnectionConfiguration.ClientUrl);
             await _emailService.SendMail("Şifre Sıfırlama", icerik, new List<string>() { email }.ToArray());
             return new
             {
@@ -118,9 +72,9 @@ Saygılarımızla...<br/><br/>
             };
         }
 
-       
 
-       
+
+
         //if (!result.Succeeded)
         //{
         //    return BadRequest(result.Errors);

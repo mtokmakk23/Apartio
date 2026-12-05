@@ -1,11 +1,9 @@
-﻿@page
+@page
 @using Microsoft.AspNetCore.Mvc.Localization
 @using Volo.Abp.Account.Localization
-@using Volo.Abp.Account.Settings
 @using Volo.Abp.Account.Web.Pages.Account;
 @using Volo.Abp.AspNetCore.Mvc.UI.Theming;
 @using Volo.Abp.Identity;
-@using Volo.Abp.Settings
 @model Volo.Abp.Account.Web.Pages.Account.LoginModel
 @inject IHtmlLocalizer<AccountResource> L
 @inject IThemeManager ThemeManager
@@ -28,74 +26,71 @@
 
 
 <script>
-    window.onload=function(){
-        if(window.location.href.includes("localhost")){
-             document.getElementById("userName").value="admin";
-             document.getElementById("password").value="1q2w3E*";
-              document.getElementById("save").click();
-
-
+    window.onload = function () {
+        if (window.location.href.includes("localhost")) {
+            document.getElementById("userName").value = "admin";
+            document.getElementById("password").value = "1q2w3E*";
         }
-
     }
-    function resetAllPassword(){
-                      Swal.fire({
-      title: 'Lütfen bekleyin...',
-      text: 'İşlem devam ediyor',
-      allowOutsideClick: false,
-      didOpen: () => {
-        Swal.showLoading();
-      }
-    });
-         $.ajax({
+
+    function resetAllPassword() {
+        Swal.fire({
+            title: 'Lütfen bekleyin...',
+            text: 'İşlem devam ediyor',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+        $.ajax({
             url: '/Home/ReselAllPassword/',
             type: 'POST',
-            dataType: 'text',     
+            dataType: 'text',
             success: function (res) {
-                 Swal.close();               
+                Swal.close();
             }
         });
 
     }
 
-    function changePassword(){
-            Swal.fire({
-      title: 'Email Adresinizi Yazınız.',
-      input: 'text',
-      inputPlaceholder: 'Email...',
-      showCancelButton: true,
-      confirmButtonText: 'Kaydet',
-      cancelButtonText: 'İptal'
-    }).then((result) => {
-      if (result.isConfirmed) {
-              Swal.fire({
-      title: 'Lütfen bekleyin...',
-      text: 'İşlem devam ediyor',
-      allowOutsideClick: false,
-      didOpen: () => {
-        Swal.showLoading();
-      }
-    });
-         $.ajax({
-            url: '/Home/ResetPassword/',
-            type: 'POST',
-            dataType: 'text',
-             data:  {
-                email: result.value,
-            },
-            success: function (res) {
-                 Swal.close();
-                if(JSON.parse(res).success){
-                    abp.notify.success(JSON.parse(res).message);
+    function changePassword() {
+        Swal.fire({
+            title: 'Email Adresinizi Yazınız.',
+            input: 'text',
+            inputPlaceholder: 'Email...',
+            showCancelButton: true,
+            confirmButtonText: 'Kaydet',
+            cancelButtonText: 'İptal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Lütfen bekleyin...',
+                    text: 'İşlem devam ediyor',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                $.ajax({
+                    url: '/Home/ResetPassword/',
+                    type: 'POST',
+                    dataType: 'text',
+                    data: {
+                        email: result.value,
+                    },
+                    success: function (res) {
+                        Swal.close();
+                        if (JSON.parse(res).success) {
+                            abp.notify.success(JSON.parse(res).message);
 
-                }else{
-                     abp.notify.error(JSON.parse(res).message);
-                }
+                        } else {
+                            abp.notify.error(JSON.parse(res).message);
+                        }
 
+                    }
+                });
             }
         });
-      }
-    });
 
     }
 
@@ -209,7 +204,7 @@
 
 
     /*//////////////////////////////////////////////////////////////////
-            [ FONT ]*/
+                    [ FONT ]*/
 
     @@font -face {
         font-family: Poppins-Regular;
@@ -237,7 +232,7 @@
 
 
     /*//////////////////////////////////////////////////////////////////
-            [ RESTYLE TAG ]*/
+                    [ RESTYLE TAG ]*/
 
     * {
         margin: 0px;
@@ -392,7 +387,7 @@
 
 
     /*//////////////////////////////////////////////////////////////////
-            [ Utility ]*/
+                    [ Utility ]*/
     .txt1 {
         font-family: Poppins-Regular;
         font-size: 13px;
@@ -402,7 +397,7 @@
 
 
     /*//////////////////////////////////////////////////////////////////
-            [ login ]*/
+                    [ login ]*/
 
     .limiter {
         width: 100%;
@@ -451,7 +446,7 @@
 
 
     /*------------------------------------------------------------------
-            [ Form ]*/
+                    [ Form ]*/
 
     .login100-form {
         width: 100%;
@@ -486,7 +481,7 @@
 
 
     /*------------------------------------------------------------------
-            [ Input ]*/
+                    [ Input ]*/
 
     .wrap-input100 {
         width: 100%;
@@ -578,7 +573,7 @@
 
 
     /*==================================================================
-            [ Restyle Checkbox ]*/
+                    [ Restyle Checkbox ]*/
 
     .contact100-form-checkbox {
         padding-left: 5px;
@@ -633,7 +628,7 @@
 
 
     /*------------------------------------------------------------------
-            [ Button ]*/
+                    [ Button ]*/
     .container-login100-form-btn {
         width: 100%;
         display: -webkit-box;
@@ -702,7 +697,7 @@
 
 
     /*------------------------------------------------------------------
-            [ Responsive ]*/
+                    [ Responsive ]*/
 
     @@media (max-width: 576px) {
         .wrap-login100 {
@@ -713,7 +708,7 @@
 
 
     /*------------------------------------------------------------------
-            [ Alert validate ]*/
+                    [ Alert validate ]*/
 
     .validate-input {
         position: relative;

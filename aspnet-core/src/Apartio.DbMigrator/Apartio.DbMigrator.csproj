@@ -4,9 +4,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <Configurations>Debug;Release;Mikro;Logo</Configurations>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,18 +19,13 @@
     </Content>
   </ItemGroup>
 
-  <ItemGroup>    
-    <PackageReference Include="Allegory.Standart.Filter" Version="1.0.6" />    
-    <PackageReference Include="Serilog.Extensions.Logging" Version="8.0.0" />
-    <PackageReference Include="Serilog.Sinks.Async" Version="1.5.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="5.0.0" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="5.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
-  </ItemGroup>
-
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.Autofac" Version="8.3.2" />
-    <PackageReference Include="WebPush" Version="1.0.12" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="Serilog.Sinks.Async" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Volo.Abp.Autofac" />
     <ProjectReference Include="..\Apartio.Application.Contracts\Apartio.Application.Contracts.csproj" />
     <ProjectReference Include="..\Apartio.EntityFrameworkCore\Apartio.EntityFrameworkCore.csproj" />
   </ItemGroup>
