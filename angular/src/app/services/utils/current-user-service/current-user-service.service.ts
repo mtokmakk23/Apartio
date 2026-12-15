@@ -32,12 +32,19 @@ private buildCurrentUserInfo(): CurrentUserDto {
   this.configStateService.getDeep$('currentUser').subscribe((response: CurrentUserDto) => {
     this.currentUserInfo = response;
     if (this.currentUserInfo.id!=undefined && this.currentUserInfo.id!=null) {
-      this.userService.get(this.currentUserInfo.id).subscribe(res=>{
-
-        this.isAdmin=res.extraProperties.IsAdmin;
-        this.customerNo=res.extraProperties.CustomerNo;
-        this.isLoadingUser=true;
-      })
+      this.userService.getCurrentUserProfile().subscribe({
+        next: res => {
+          this.isAdmin = res.isAdmin;
+          this.customerNo = res.customerNo;
+          this.isLoadingUser = true;
+        },
+        error: () => {
+          // Keep the menu working even if the profile call fails; permission-based items are still checked.
+          this.isAdmin = false;
+          this.customerNo = '';
+          this.isLoadingUser = true;
+        },
+      });
     }else{
       this.isLoadingUser=true;
       

@@ -35,6 +35,7 @@ public class ApartioDbContext(DbContextOptions<ApartioDbContext> options) :
     public DbSet<Housing> Housings { get; set; }
     public DbSet<HousingType> HousingTypes { get; set; }
     public DbSet<UserMatchHousing> UserMatchHousings { get; set; }
+    public DbSet<UserHousingAssignment> UserHousingAssignments { get; set; }
     public DbSet<Block> Blocks { get; set; }
     public DbSet<Circle> Circles { get; set; }
     public DbSet<Unit> Units { get; set; }
@@ -126,6 +127,12 @@ public class ApartioDbContext(DbContextOptions<ApartioDbContext> options) :
         {
             typeBuilder.ToTable(string.Concat(ApartioConsts.DbTablePrefix, "UserMatchHousings"), ApartioConsts.DbSchema);
             typeBuilder.ConfigureByConvention();
+        });
+        builder.Entity<UserHousingAssignment>(typeBuilder =>
+        {
+            typeBuilder.ToTable(string.Concat(ApartioConsts.DbTablePrefix, "UserHousingAssignments"), ApartioConsts.DbSchema);
+            typeBuilder.ConfigureByConvention();
+            typeBuilder.HasIndex(x => new { x.UserId, x.HousingId, x.BlockId, x.UnitId }).IsUnique().HasFilter(null);
         });
         builder.Entity<Block>(typeBuilder =>
         {

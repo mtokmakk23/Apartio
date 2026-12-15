@@ -217,3 +217,7 @@
 searchicon{
   display: none;
 }
+/* Hide ABP permission-badge chips (e.g. "U: <guid>") in the permissions dialog */
+.form-check-label .badge.bg-primary.text-dark {
+  display: none;
+}

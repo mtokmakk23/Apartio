@@ -27,6 +27,18 @@ public static class ApartioPermissions
     public const string DispactImages = AdminPermGroup + ".DispactImages";
     public const string AdminCreateOrders = AdminPermGroup + ".AdminCreateOrders";
 
+    //Site / apartment management (resident roles)
+    public const string SitePermGroup = "SitePermGroup";
+    public const string HousingManage = SitePermGroup + ".HousingManage";
+    public const string BlockManage = SitePermGroup + ".BlockManage";
+    public const string ResidentManage = SitePermGroup + ".ResidentManage";
+    public const string DuesManage = SitePermGroup + ".DuesManage";
+    public const string DuesViewOwn = SitePermGroup + ".DuesViewOwn";
+    public const string ExpenseManage = SitePermGroup + ".ExpenseManage";
+    public const string AssetManage = SitePermGroup + ".AssetManage";
+    public const string AnnouncementManage = SitePermGroup + ".AnnouncementManage";
+    public const string AnnouncementView = SitePermGroup + ".AnnouncementView";
+
 
     //Müşteri
     public const string Users = CustomerPermGroup + ".Users";

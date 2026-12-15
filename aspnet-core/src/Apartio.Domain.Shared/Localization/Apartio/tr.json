@@ -36,7 +36,17 @@
     "CustomerPermGroup:CustomerOffers": "Teklifler",
     "CustomerPermGroup:CustomerFileManager": "Dosya Yönetimi",
     "CustomerPermGroup:CustomerComplaints": "Şikayet Yönetimi",
-    "CustomerPermGroup:CustomerLoadingRequest": "Yükleme Talebi"
+    "CustomerPermGroup:CustomerLoadingRequest": "Yükleme Talebi",
+    "SitePermGroup": "Site Yetkileri",
+    "SitePermGroup:HousingManage": "Site Yönetimi",
+    "SitePermGroup:BlockManage": "Blok Yönetimi",
+    "SitePermGroup:ResidentManage": "Sakin Yönetimi",
+    "SitePermGroup:DuesManage": "Aidat Yönetimi",
+    "SitePermGroup:DuesViewOwn": "Kendi Aidatını Görüntüle",
+    "SitePermGroup:ExpenseManage": "Gider Yönetimi",
+    "SitePermGroup:AssetManage": "Demirbaş Yönetimi",
+    "SitePermGroup:AnnouncementManage": "Duyuru Yönetimi",
+    "SitePermGroup:AnnouncementView": "Duyuruları Görüntüle"
 
 
   }

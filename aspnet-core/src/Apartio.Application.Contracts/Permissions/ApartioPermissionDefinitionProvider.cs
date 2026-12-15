@@ -1,4 +1,4 @@
-﻿using Apartio.Localization;
+using Apartio.Localization;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
 
@@ -33,7 +33,7 @@ public class ApartioPermissionDefinitionProvider : PermissionDefinitionProvider
         myAdminGroup.AddPermission(ApartioPermissions.AimList, L(string.Join(":", nameof(ApartioPermissions.AdminPermGroup), nameof(ApartioPermissions.AimList))));
         myAdminGroup.AddPermission(ApartioPermissions.DispactImages, L(string.Join(":", nameof(ApartioPermissions.AdminPermGroup), nameof(ApartioPermissions.DispactImages))));
         myAdminGroup.AddPermission(ApartioPermissions.AdminCreateOrders, L(string.Join(":", nameof(ApartioPermissions.AdminPermGroup), nameof(ApartioPermissions.AdminCreateOrders))));
-        
+
 
 
         //Müşteri
@@ -48,7 +48,17 @@ public class ApartioPermissionDefinitionProvider : PermissionDefinitionProvider
         myCustomerGroup.AddPermission(ApartioPermissions.CustomerComplaints, L(string.Join(":", nameof(ApartioPermissions.CustomerPermGroup), nameof(ApartioPermissions.CustomerComplaints))));
         myCustomerGroup.AddPermission(ApartioPermissions.CustomerLoadingRequest, L(string.Join(":", nameof(ApartioPermissions.CustomerPermGroup), nameof(ApartioPermissions.CustomerLoadingRequest))));
 
-
+        //Site / apartment management
+        var mySiteGroup = context.AddGroup(ApartioPermissions.SitePermGroup, L("SitePermGroup"));
+        mySiteGroup.AddPermission(ApartioPermissions.HousingManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.HousingManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.BlockManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.BlockManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.ResidentManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.ResidentManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.DuesManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.DuesManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.DuesViewOwn, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.DuesViewOwn))));
+        mySiteGroup.AddPermission(ApartioPermissions.ExpenseManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.ExpenseManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.AssetManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.AssetManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.AnnouncementManage, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.AnnouncementManage))));
+        mySiteGroup.AddPermission(ApartioPermissions.AnnouncementView, L(string.Join(":", nameof(ApartioPermissions.SitePermGroup), nameof(ApartioPermissions.AnnouncementView))));
 
     }
 

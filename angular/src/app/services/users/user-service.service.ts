@@ -118,6 +118,17 @@ export class UserServiceService {
     );
   //#endregion
 
+  //#region Current user profile (no identity permission needed)
+  getCurrentUserProfile = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, { isAdmin: boolean; customerNo: string }>(
+      {
+        method: 'GET',
+        url: '/api/app/current-user-profile',
+      },
+      { apiName: this.apiName, ...config }
+    );
+  //#endregion
+
   //#region Roles
   getRoles = () =>
     this.restService.request<any, any>(

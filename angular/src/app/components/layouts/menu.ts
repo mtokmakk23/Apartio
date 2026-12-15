@@ -13,6 +13,7 @@ export interface MenuItem {
   parentId?: number;
   isLayout?: boolean;
   isAdminPage?: boolean;
+  permission?: string;
 }
 
 export function getMenuItems(
@@ -20,7 +21,7 @@ export function getMenuItems(
   currentUserService: CurrentUserServiceService,
 ) {
   var MENU: MenuItem[] = [
-    { id: 0, label: 'Ana Sayfa', icon: 'ri-home-4-line', link: '/home' },
+    { id: 0, label: 'Ana Sayfa', icon: 'ri-home-4-line', link: '' },
     { id: 0, label: 'Site Yönetimi', icon: 'ri-community-line', link: '/apartments', isAdminPage: false },
     { id: 0, label: 'Daire Yönetimi', icon: 'ri-building-2-line', link: '/housing', isAdminPage: false },
     { id: 0, label: 'Sakin Yönetimi', icon: 'ri-group-line', link: '/floor-resident', isAdminPage: false },
@@ -29,6 +30,16 @@ export function getMenuItems(
     { id: 0, label: 'Demirbaş & Envanter', icon: 'ri-archive-line', link: '/assets', isAdminPage: false },
     { id: 0, label: 'Arıza / Talepler', icon: 'ri-tools-line', link: '/arizalar', isAdminPage: false },
     { id: 0, label: 'Duyurular', icon: 'ri-megaphone-line', link: '/duyurular', isAdminPage: false },
+    {
+      id: 0, label: 'Yönetim', icon: 'ri-shield-keyhole-line', isCollapsed: true,
+      subItems: [
+        { id: 2001, label: 'Kullanıcılar', icon: 'ri-user-settings-line', link: '/users', permission: 'AdminPermGroup.UserAdmin' },
+        { id: 2002, label: 'ABP Kullanıcılar', icon: 'ri-user-line', link: '/identity/users', permission: 'AbpIdentity.Users' },
+        { id: 2003, label: 'ABP Roller', icon: 'ri-shield-user-line', link: '/identity/roles', permission: 'AbpIdentity.Roles' },
+        { id: 2004, label: 'Ayarlar', icon: 'ri-settings-3-line', link: '/setting-management', permission: 'SettingManagement.Emailing' },
+        { id: 2005, label: 'Tenant Yönetimi', icon: 'ri-building-4-line', link: '/tenant-management/tenants', permission: 'AbpTenantManagement.Tenants' },
+      ],
+    },
     {
       id: 0, label: 'Açılır Menu', icon: 'bx bx-shopping-bag', isCollapsed: true, isAdminPage: false,
       subItems: [
@@ -44,6 +55,7 @@ export function getMenuItems(
   if (!currentUserService.isAdmin) {
     MENU = MENU.filter(x => x.isAdminPage != true);
   }
+  MENU = filterByPermission(MENU, permissionService);
 
   var i = 0;
   MENU.forEach(el => {
@@ -56,6 +68,25 @@ export function getMenuItems(
     i++;
   });
   return MENU;
+}
+
+function filterByPermission(items: MenuItem[], permissionService: PermissionService): MenuItem[] {
+  const result: MenuItem[] = [];
+  for (const item of items) {
+    if (item.permission && !permissionService.getGrantedPolicy(item.permission)) {
+      continue;
+    }
+    if (item.subItems?.length > 0) {
+      const subItems = filterByPermission(item.subItems, permissionService);
+      if (subItems.length === 0) {
+        continue;
+      }
+      result.push({ ...item, subItems });
+    } else {
+      result.push(item);
+    }
+  }
+  return result;
 }
 
 function allowAllMenus(MENU: MenuItem[]) {

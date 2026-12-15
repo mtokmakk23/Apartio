@@ -1,10 +1,8 @@
+using Apartio.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Memory;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Volo.Abp;
+using Volo.Abp.Authorization;
 
 namespace Apartio.Housings;
 
@@ -12,6 +10,7 @@ namespace Apartio.Housings;
 public class HousingService(
     IHousingRepository housingRepository,
     IUserMatchHousingRepository userMatchHousingRepository,
+    IUserHousingAssignmentRepository userHousingAssignmentRepository,
     IMemoryCache cache,
     IBlockRepository blockRepository,
     ICircleRepository circleRepository,
@@ -20,17 +19,25 @@ public class HousingService(
 {
     public async Task CreateHousingAsync(CreateOrUpdateHousing prop)
     {
+        await AuthorizationService.CheckAsync(ApartioPermissions.UserAdmin);
         var property = new Housing(prop.Name, prop.City, prop.Town, prop.Type, prop.Adress, prop.PostalCode, prop.Email, prop.Phone, prop.IsDelayCompensation, prop.DelayCompensationRate, prop.LastPaymentDay);
         await housingRepository.InsertAsync(property, autoSave: true);
     }
 
     public async Task DeleteAsync(Guid id)
     {
+        await EnsureHousingAccessAsync(id, ApartioPermissions.HousingManage);
         var property = await housingRepository.GetAsync(id);
         await housingRepository.DeleteAsync(property, autoSave: true);
     }
 
     public async Task<HousingDto> GetAsync(Guid id)
+    {
+        await EnsureHousingAccessAsync(id);
+        return await GetHousingDtoAsync(id);
+    }
+
+    private async Task<HousingDto> GetHousingDtoAsync(Guid id)
     {
         var housingQuery = await housingRepository.GetQueryableAsync();
         var typeQuery = await housingTypeRepository.GetQueryableAsync();
@@ -63,6 +70,11 @@ public class HousingService(
     public async Task<List<HousingDto>> GetListAsync()
     {
         var housingQuery = await housingRepository.GetQueryableAsync();
+        var accessibleIds = await GetAccessibleHousingIdsAsync();
+        if (accessibleIds is not null)
+        {
+            housingQuery = housingQuery.Where(h => accessibleIds.Contains(h.Id));
+        }
         var typeQuery = await housingTypeRepository.GetQueryableAsync();
 
         var query = from h in housingQuery
@@ -96,6 +108,7 @@ public class HousingService(
 
     public async Task UpdateHousingAsync(Guid id, CreateOrUpdateHousing prop)
     {
+        await EnsureHousingAccessAsync(id, ApartioPermissions.HousingManage);
         var property = await housingRepository.GetAsync(id);
         property.setAdress(prop.Adress);
         property.setCity(prop.City);
@@ -114,6 +127,7 @@ public class HousingService(
 
     public async Task ChangeHousingAsync(Guid housingId)
     {
+        await EnsureHousingAccessAsync(housingId);
         var cacheKey = $"user:{CurrentUser.Id}";
         var housing = await housingRepository.GetListAsync(x => x.Id == housingId);
         if (housing.Count > 0)
@@ -137,6 +151,39 @@ public class HousingService(
         else throw new UserFriendlyException("Konut Bulunamadı!");
     }
 
+    private async Task<bool> IsSystemAdminAsync() =>
+        await AuthorizationService.IsGrantedAsync(ApartioPermissions.UserAdmin);
+
+    /// <summary>
+    /// Returns the housing ids the current user is assigned to, or null when the user
+    /// is a System Admin (no scope limit).
+    /// </summary>
+    private async Task<List<Guid>?> GetAccessibleHousingIdsAsync()
+    {
+        if (await IsSystemAdminAsync())
+        {
+            return null;
+        }
+
+        var userId = CurrentUser.Id ?? Guid.Empty;
+        var assignments = await userHousingAssignmentRepository.GetListAsync(x => x.UserId == userId);
+        return [.. assignments.Select(x => x.HousingId).Distinct()];
+    }
+
+    private async Task EnsureHousingAccessAsync(Guid housingId, string? permission = null)
+    {
+        if (permission is not null)
+        {
+            await AuthorizationService.CheckAsync(permission);
+        }
+
+        var accessibleIds = await GetAccessibleHousingIdsAsync();
+        if (accessibleIds is not null && !accessibleIds.Contains(housingId))
+        {
+            throw new AbpAuthorizationException();
+        }
+    }
+
     public async Task<HousingDto> GetSelectedHousingAsync()
     {
         var currentUserId = CurrentUser.Id is null ? Guid.Empty : (Guid)CurrentUser.Id;
@@ -151,9 +198,10 @@ public class HousingService(
         HousingDto _prop;
         // 2. DB FETCH
         var userMatchHousing = await userMatchHousingRepository.GetListAsync(x => x.UserId == CurrentUser.Id);
-        if (userMatchHousing.Count > 0)
+        var accessibleIds = await GetAccessibleHousingIdsAsync();
+        if (userMatchHousing.Count > 0 && (accessibleIds is null || accessibleIds.Contains(userMatchHousing[0].HousingId)))
         {
-            _prop = await GetAsync(userMatchHousing[0].HousingId);
+            _prop = await GetHousingDtoAsync(userMatchHousing[0].HousingId);
         }
         else
         {

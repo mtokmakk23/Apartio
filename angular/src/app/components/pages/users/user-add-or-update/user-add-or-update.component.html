@@ -176,6 +176,62 @@
           </div>
         </ng-template>
       </li>
+      <li [ngbNavItem]="3" *ngIf="currentUserInfoService.isAdmin && data?.id">
+        <a ngbNavLink> Kapsam ({{ assignments.length }}) </a>
+        <ng-template ngbNavContent>
+          <div *ngIf="assignments.length === 0" class="text-muted mb-3">Atama yok.</div>
+          <ul class="list-group mb-3">
+            <li
+              class="list-group-item d-flex justify-content-between align-items-center"
+              *ngFor="let a of assignments"
+            >
+              <span>{{ housingName(a.housingId) }} / {{ blockLabel(a.blockId) }}</span>
+              <button
+                type="button"
+                class="btn btn-soft-danger btn-sm"
+                [disabled]="isAssignmentSaving"
+                (click)="removeAssignment(a.id)"
+              >
+                Sil
+              </button>
+            </li>
+          </ul>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label">Konut</label>
+              <select
+                class="form-select"
+                [ngModel]="newAssignment.housingId"
+                (ngModelChange)="newAssignment.housingId = $event; newAssignment.blockId = null"
+              >
+                <option [ngValue]="null">Seçiniz</option>
+                <option *ngFor="let h of housings" [ngValue]="h.id">{{ h.name }}</option>
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">Blok (boş bırakılırsa tüm konut)</label>
+              <select
+                class="form-select"
+                [(ngModel)]="newAssignment.blockId"
+                [disabled]="!newAssignment.housingId"
+              >
+                <option [ngValue]="null">Tüm konut</option>
+                <option *ngFor="let b of availableBlocks()" [ngValue]="b.id">{{ b.blockName }}</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button
+                type="button"
+                class="btn btn-soft-primary w-100"
+                [disabled]="!newAssignment.housingId || isAssignmentSaving"
+                (click)="addAssignment()"
+              >
+                Ekle
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </li>
     </ul>
     <div [ngbNavOutlet]="Border"></div>
     <div class="text-center">
