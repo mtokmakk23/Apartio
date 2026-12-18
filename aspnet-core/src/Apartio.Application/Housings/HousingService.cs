@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Memory;
 using Volo.Abp;
 using Volo.Abp.Authorization;
+using Volo.Abp.Authorization.Permissions;
 
 namespace Apartio.Housings;
 
@@ -15,18 +16,20 @@ public class HousingService(
     IBlockRepository blockRepository,
     ICircleRepository circleRepository,
     IUnitRepository unitRepository,
-    IHousingTypeRepository housingTypeRepository) : ApartioAppService, IHousingAppService
+    IHousingTypeRepository housingTypeRepository,
+    IPermissionChecker permissionChecker) : ApartioAppService, IHousingAppService
 {
+    [Authorize(ApartioPermissions.UserAdmin)]
     public async Task CreateHousingAsync(CreateOrUpdateHousing prop)
     {
-        await AuthorizationService.CheckAsync(ApartioPermissions.UserAdmin);
         var property = new Housing(prop.Name, prop.City, prop.Town, prop.Type, prop.Adress, prop.PostalCode, prop.Email, prop.Phone, prop.IsDelayCompensation, prop.DelayCompensationRate, prop.LastPaymentDay);
         await housingRepository.InsertAsync(property, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.HousingManage)]
     public async Task DeleteAsync(Guid id)
     {
-        await EnsureHousingAccessAsync(id, ApartioPermissions.HousingManage);
+        await EnsureSiteManagementAccessAsync(id);
         var property = await housingRepository.GetAsync(id);
         await housingRepository.DeleteAsync(property, autoSave: true);
     }
@@ -106,9 +109,10 @@ public class HousingService(
         return ObjectMapper.Map<List<HousingType>, List<HousingTypeDto>>(list);
     }
 
+    [Authorize(ApartioPermissions.HousingManage)]
     public async Task UpdateHousingAsync(Guid id, CreateOrUpdateHousing prop)
     {
-        await EnsureHousingAccessAsync(id, ApartioPermissions.HousingManage);
+        await EnsureSiteManagementAccessAsync(id);
         var property = await housingRepository.GetAsync(id);
         property.setAdress(prop.Adress);
         property.setCity(prop.City);
@@ -152,7 +156,7 @@ public class HousingService(
     }
 
     private async Task<bool> IsSystemAdminAsync() =>
-        await AuthorizationService.IsGrantedAsync(ApartioPermissions.UserAdmin);
+        await permissionChecker.IsGrantedAsync(ApartioPermissions.UserAdmin);
 
     /// <summary>
     /// Returns the housing ids the current user is assigned to, or null when the user
@@ -170,15 +174,78 @@ public class HousingService(
         return [.. assignments.Select(x => x.HousingId).Distinct()];
     }
 
-    private async Task EnsureHousingAccessAsync(Guid housingId, string? permission = null)
+    /// <summary>
+    /// Checks that the user can manage this whole site. Only a site-level assignment counts,
+    /// so a block-only or unit-only user cannot edit or delete the site.
+    /// </summary>
+    private async Task EnsureSiteManagementAccessAsync(Guid housingId)
     {
-        if (permission is not null)
+        var assignments = await GetAssignmentsAsync();
+        if (assignments is null)
         {
-            await AuthorizationService.CheckAsync(permission);
+            return;
         }
 
+        if (!assignments.Any(a => a.HousingId == housingId && a.BlockId is null && a.UnitId is null))
+        {
+            throw new AbpAuthorizationException();
+        }
+    }
+
+    /// <summary>
+    /// Checks that the user can access this site. Permission checks are on the calling
+    /// methods as [Authorize] attributes.
+    /// </summary>
+    private async Task EnsureHousingAccessAsync(Guid housingId)
+    {
         var accessibleIds = await GetAccessibleHousingIdsAsync();
         if (accessibleIds is not null && !accessibleIds.Contains(housingId))
+        {
+            throw new AbpAuthorizationException();
+        }
+    }
+
+    /// <summary>
+    /// Returns the current user's assignments, or null when the user is a System Admin (no scope limit).
+    /// </summary>
+    private async Task<List<UserHousingAssignment>?> GetAssignmentsAsync()
+    {
+        if (await IsSystemAdminAsync())
+        {
+            return null;
+        }
+
+        var userId = CurrentUser.Id ?? Guid.Empty;
+        return await userHousingAssignmentRepository.GetListAsync(x => x.UserId == userId);
+    }
+
+    /// <summary>
+    /// A block is visible when the user has a site-level or block-level assignment for it.
+    /// Unit-level assignments also reveal their block so the user can see where their unit is.
+    /// </summary>
+    private static bool IsBlockVisible(List<UserHousingAssignment>? assignments, Block block) =>
+        assignments is null
+        || assignments.Any(a => a.HousingId == block.HousingId && (a.BlockId is null || a.BlockId == block.Id));
+
+    /// <summary>
+    /// Checks that the user manages this site or block. The BlockManage permission is enforced
+    /// by the [Authorize] attribute on the calling method. Unit-only assignments do not grant
+    /// block management. Pass a null blockId when creating a block.
+    /// </summary>
+    private async Task EnsureBlockAccessAsync(Guid housingId, Guid? blockId)
+    {
+        var assignments = await GetAssignmentsAsync();
+        if (assignments is null)
+        {
+            return;
+        }
+
+        var allowed = assignments.Any(a =>
+            a.HousingId == housingId
+            && a.UnitId is null
+            && (a.BlockId is null || (blockId is not null && a.BlockId == blockId)));
+
+        if (!allowed)
         {
             throw new AbpAuthorizationException();
         }
@@ -246,11 +313,13 @@ public class HousingService(
             targetHousingIds.Add(input.HousingId.Value);
         }
 
+        var assignments = await GetAssignmentsAsync();
+
         if (targetHousingIds.Count > 0)
         {
             var distinctIds = targetHousingIds.Distinct().ToList();
             var blocks = await blockRepository.GetListAsync(x => distinctIds.Contains(x.HousingId));
-            return ObjectMapper.Map<List<Block>, List<BlockDto>>(blocks);
+            return ObjectMapper.Map<List<Block>, List<BlockDto>>([.. blocks.Where(b => IsBlockVisible(assignments, b))]);
         }
 
         if (input?.HousingIds is { Count: 0 })
@@ -264,24 +333,40 @@ public class HousingService(
             return [];
         }
 
-        return ObjectMapper.Map<List<Block>, List<BlockDto>>(await blockRepository.GetListAsync(x => x.HousingId == housing.Id));
+        var housingBlocks = await blockRepository.GetListAsync(x => x.HousingId == housing.Id);
+        return ObjectMapper.Map<List<Block>, List<BlockDto>>([.. housingBlocks.Where(b => IsBlockVisible(assignments, b))]);
     }
+
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task DeleteBlock(Guid id)
     {
         var block = await blockRepository.GetAsync(id);
+        await EnsureBlockAccessAsync(block.HousingId, block.Id);
         await blockRepository.DeleteAsync(block, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task CreateBlockAsync(CreateOrUpdateBlock prop)
     {
+        ArgumentNullException.ThrowIfNull(prop);
+
         var housing = await GetSelectedHousingAsync();
+        if (housing is null || housing.Id == Guid.Empty)
+        {
+            throw new UserFriendlyException("Aktif konut seçili değil!");
+        }
+
+        // A new block belongs to the whole site, so the user needs a site-level assignment.
+        await EnsureBlockAccessAsync(housing.Id, null);
         var block = new Block(housing.Id, prop.BlockName, prop.ElevatorCount, prop.TotalFloors);
         await blockRepository.InsertAsync(block, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task UpdateBlockAsync(Guid id, CreateOrUpdateBlock prop)
     {
         var block = await blockRepository.GetAsync(id);
+        await EnsureBlockAccessAsync(block.HousingId, block.Id);
         block.SetBlockName(prop.BlockName);
         block.SetElevatorCount(prop.ElevatorCount);
         block.SetTotalFloors(prop.TotalFloors);

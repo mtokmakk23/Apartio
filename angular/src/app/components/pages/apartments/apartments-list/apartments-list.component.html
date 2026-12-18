@@ -119,7 +119,7 @@
                         </div>
 
                         <!-- Action Button to Open Add Block Modal -->
-                        <div>
+                        <div *ngIf="canManageBlocks">
                           <button
                             class="btn btn-primary btn-sm d-flex align-items-center gap-1"
                             type="button"
@@ -150,7 +150,7 @@
                               <th>Blok / Bina Adı</th>
                               <th class="text-center" style="width: 130px;">Toplam Kat</th>
                               <th class="text-center" style="width: 140px;">Asansör Sayısı</th>
-                              <th class="text-center" style="width: 160px;">İşlemler</th>
+                              <th *ngIf="canManageBlocks" class="text-center" style="width: 160px;">İşlemler</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -176,7 +176,7 @@
                                   <i class="ri-arrow-up-down-line me-1"></i>{{ blok.elevatorCount ?? 0 }} Asansör
                                 </span>
                               </td>
-                              <td class="text-center">
+                              <td *ngIf="canManageBlocks" class="text-center">
                                 <div class="d-inline-flex gap-1">
                                   <button
                                     class="btn btn-sm btn-soft-primary py-1 px-2 fs-12"
@@ -194,8 +194,10 @@
                               </td>
                             </tr>
                             <tr *ngIf="(bloksMap[a.id!] || []).length === 0">
-                              <td colspan="5" class="text-center text-muted py-3 fst-italic fs-13">
-                                <i class="ri-information-line me-1 text-info"></i>Bu siteye henüz blok eklenmemiş. "Yeni Blok Ekle" butonunu kullanarak yeni blok ekleyebilirsiniz.
+                              <td [attr.colspan]="canManageBlocks ? 5 : 4" class="text-center text-muted py-3 fst-italic fs-13">
+                                <i class="ri-information-line me-1 text-info"></i>
+                                <span *ngIf="canManageBlocks; else noBlockManageHint">Bu siteye henüz blok eklenmemiş. "Yeni Blok Ekle" butonunu kullanarak yeni blok ekleyebilirsiniz.</span>
+                                <ng-template #noBlockManageHint>Bu siteye henüz blok eklenmemiş.</ng-template>
                               </td>
                             </tr>
                           </tbody>

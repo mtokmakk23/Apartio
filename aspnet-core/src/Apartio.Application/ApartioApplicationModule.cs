@@ -1,6 +1,8 @@
 using Apartio.DependencyResolver;
+using Apartio.Permissions;
 using Volo.Abp;
 using Volo.Abp.Account;
+using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
@@ -29,7 +31,18 @@ namespace Apartio;
 
 public class ApartioApplicationModule : AbpModule
 {
-    public override void ConfigureServices(ServiceConfigurationContext context) => context.Services.ResolveApp();
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.ResolveApp();
+
+        // System admins (UserAdmin) are granted every permission. Put this provider first so it
+        // is evaluated before the stored grants.
+        Configure<AbpPermissionOptions>(options =>
+        {
+            options.ValueProviders.Insert(0, typeof(SystemAdminPermissionValueProvider));
+        });
+    }
+
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
     {
     }

@@ -1,8 +1,11 @@
 import { Component, OnInit } from '@angular/core';
+import { PermissionService } from '@abp/ng.core';
 import { TURKEY_CITIES, TurkeyCity } from '../turkey-cities';
 import { HousingService, CreateOrUpdateHousing, HousingDto, BlockDto, CreateOrUpdateBlock, HousingType, HousingTypeDto } from '@proxy/housings';
 import { firstValueFrom } from 'rxjs';
 import { EventService } from 'src/app/core/services/event.service';
+
+const BLOCK_MANAGE_PERMISSION = 'SitePermGroup.BlockManage';
 
 @Component({
   selector: 'app-apartments-list',
@@ -33,6 +36,7 @@ export class ApartmentsListComponent implements OnInit {
   // Accordion & Blok Yönetimi
   acikSiteler: { [housingId: string]: boolean } = {};
   bloksMap: { [housingId: string]: BlockDto[] } = {};
+  canManageBlocks = false;
   blokYukleniyorMap: { [housingId: string]: boolean } = {};
   blokHataMap: { [housingId: string]: string } = {};
 
@@ -63,7 +67,8 @@ export class ApartmentsListComponent implements OnInit {
 
   constructor(
     private housingService: HousingService,
-    private eventService: EventService
+    private eventService: EventService,
+    private permissionService: PermissionService
   ) { }
 
   cityChanged() {
@@ -79,6 +84,7 @@ export class ApartmentsListComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    this.canManageBlocks = this.permissionService.getGrantedPolicy(BLOCK_MANAGE_PERMISSION);
     await this.verileriYukle();
   }
 
