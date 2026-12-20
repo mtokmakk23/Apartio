@@ -36,7 +36,7 @@
     <div class="card">
       <div class="card-header d-flex align-items-center justify-content-between">
         <h5 class="mb-0">Site / Tesis Listesi</h5>
-        <button class="btn btn-primary btn-sm btn-label" (click)="yeniApartman()">
+        <button *ngIf="canCreateHousing" class="btn btn-primary btn-sm btn-label" (click)="yeniApartman()">
           <i class="ri-add-line label-icon align-middle fs-16 me-2"></i>
           Yeni Site / Tesis Ekle
         </button>
@@ -91,15 +91,20 @@
                     <span *ngIf="!a.isDelayCompensation" class="text-muted">—</span>
                   </td>
                   <td class="text-center">
+                    <button *ngIf="!canManageHousing" class="btn btn-sm btn-soft-info me-1" (click)="openViewModal(a); $event.stopPropagation()">
+                      Detay
+                    </button>
                     <button class="btn btn-sm btn-soft-info me-1" (click)="qrGoster(a); $event.stopPropagation()">
                       QR Kod
                     </button>
+                    <ng-container *ngIf="canManageHousing">
                     <button class="btn btn-sm btn-soft-primary me-1" (click)="duzenle(a); $event.stopPropagation()">
                       Düzenle
                     </button>
                     <button class="btn btn-sm btn-soft-danger" (click)="sil(a.id!); $event.stopPropagation()">
                       Sil
                     </button>
+                    </ng-container>
                   </td>
                 </tr>
 
@@ -226,7 +231,7 @@
       <div class="modal-header">
         <h5 class="modal-title">
           <i class="ri-building-2-line me-2"></i>
-          {{ seciliApartman ? 'Site / Tesis Düzenle' : 'Yeni Site / Tesis Ekle' }}
+          {{ isViewOnly ? 'Site / Tesis Detayı' : (seciliApartman ? 'Site / Tesis Düzenle' : 'Yeni Site / Tesis Ekle') }}
         </h5>
         <button type="button" class="btn-close" (click)="showModal = false"></button>
       </div>
@@ -237,11 +242,11 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label class="form-label">Site / Tesis Adı <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" [(ngModel)]="form.name" placeholder="Örn: Güneş Sitesi, Vadi Rezidans, vb." />
+            <input type="text" class="form-control" [(ngModel)]="form.name" [disabled]="isViewOnly" placeholder="Örn: Güneş Sitesi, Vadi Rezidans, vb." />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Tür</label>
-            <select class="form-select" [(ngModel)]="form.type">
+            <select class="form-select" [(ngModel)]="form.type" [disabled]="isViewOnly">
               <ng-container *ngIf="tipler.length > 0; else fallbackTipler">
                 <option *ngFor="let t of tipler" [ngValue]="t.id">{{ t.name }}</option>
               </ng-container>
@@ -252,33 +257,33 @@
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Şehir <span class="text-danger">*</span></label>
-            <select class="form-select" [(ngModel)]="form.city" (change)="cityChanged()">
+            <select class="form-select" [(ngModel)]="form.city" [disabled]="isViewOnly" (change)="cityChanged()">
               <option value="">Seçiniz</option>
               <option *ngFor="let s of cities" [value]="s.il">{{ s.il }}</option>
             </select>
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">İlçe <span class="text-danger">*</span></label>
-            <select class="form-select" [(ngModel)]="form.town" [disabled]="!form.city">
+            <select class="form-select" [(ngModel)]="form.town" [disabled]="isViewOnly || !form.city">
               <option value="">Seçiniz</option>
               <option *ngFor="let i of districts" [value]="i">{{ i }}</option>
             </select>
           </div>
           <div class="col-md-8 mb-3">
             <label class="form-label">Adres</label>
-            <input type="text" class="form-control" [(ngModel)]="form.adress" placeholder="Mahalle, sokak, no..." />
+            <input type="text" class="form-control" [(ngModel)]="form.adress" [disabled]="isViewOnly" placeholder="Mahalle, sokak, no..." />
           </div>
           <div class="col-md-4 mb-3">
             <label class="form-label">Posta Kodu</label>
-            <input type="text" class="form-control" [(ngModel)]="form.postalCode" placeholder="34000" />
+            <input type="text" class="form-control" [(ngModel)]="form.postalCode" [disabled]="isViewOnly" placeholder="34000" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Telefon</label>
-            <input type="text" class="form-control" [(ngModel)]="form.phone" placeholder="0212 000 00 00" />
+            <input type="text" class="form-control" [(ngModel)]="form.phone" [disabled]="isViewOnly" placeholder="0212 000 00 00" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">E-posta</label>
-            <input type="email" class="form-control" [(ngModel)]="form.email" placeholder="info@siteadi.com" />
+            <input type="email" class="form-control" [(ngModel)]="form.email" [disabled]="isViewOnly" placeholder="info@siteadi.com" />
           </div>
 
           <!-- Ayırıcı -->
@@ -289,15 +294,15 @@
 
           <div class="col-md-6 mb-3">
             <label class="form-label">Vergi Dairesi</label>
-            <input type="text" class="form-control" [(ngModel)]="formVergiDairesi" placeholder="Kadıköy VD" />
+            <input type="text" class="form-control" [(ngModel)]="formVergiDairesi" [disabled]="isViewOnly" placeholder="Kadıköy VD" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Vergi Numarası</label>
-            <input type="text" class="form-control" [(ngModel)]="formVergiNo" placeholder="1234567890" />
+            <input type="text" class="form-control" [(ngModel)]="formVergiNo" [disabled]="isViewOnly" placeholder="1234567890" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Sigorta İş Yeri Numarası</label>
-            <input type="text" class="form-control" [(ngModel)]="formSigortaNo" placeholder="SGK işyeri numarası" />
+            <input type="text" class="form-control" [(ngModel)]="formSigortaNo" [disabled]="isViewOnly" placeholder="SGK işyeri numarası" />
           </div>
 
           <!-- Gecikme Faizi -->
@@ -308,19 +313,19 @@
           <div class="col-md-4 mb-3 d-flex flex-column justify-content-end">
             <div class="form-check form-switch mb-2">
               <input class="form-check-input" type="checkbox" role="switch"
-                [(ngModel)]="form.isDelayCompensation" id="delaySwitch" />
+                [(ngModel)]="form.isDelayCompensation" [disabled]="isViewOnly" id="delaySwitch" />
               <label class="form-check-label" for="delaySwitch">Gecikme Faizi</label>
             </div>
           </div>
           <div class="col-md-4 mb-3" *ngIf="form.isDelayCompensation">
             <label class="form-label">Gecikme Faiz Oranı (%)</label>
-            <input type="number" class="form-control" [(ngModel)]="form.delayCompensationRate" min="0" max="100" />
+            <input type="number" class="form-control" [(ngModel)]="form.delayCompensationRate" [disabled]="isViewOnly" min="0" max="100" />
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-light" (click)="showModal = false">İptal</button>
-        <button class="btn btn-primary" (click)="kaydet()">
+        <button class="btn btn-light" (click)="showModal = false">{{ isViewOnly ? 'Kapat' : 'İptal' }}</button>
+        <button *ngIf="!isViewOnly" class="btn btn-primary" (click)="kaydet()">
           <i class="ri-save-line me-1"></i> Kaydet
         </button>
       </div>

@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { DuesTransactionService, CreateOrUpdateDuesTransaction } from '@proxy/dues-transactions';
-import { HousingService, BlockDto, CircleDto, HousingDto, UnitDto } from '@proxy/housings';
+import { HousingService, BlockDto, HousingDto, UnitDto } from '@proxy/housings';
 import { FloorResidentService, FloorResidentDto } from '@proxy/floor-residents';
 import { firstValueFrom } from 'rxjs';
 import { DuesTransactionViewModel, AY_ISIMLERI } from '../dues-transaction.model';

@@ -132,7 +132,7 @@ public class ApartioDbContext(DbContextOptions<ApartioDbContext> options) :
         {
             typeBuilder.ToTable(string.Concat(ApartioConsts.DbTablePrefix, "UserHousingAssignments"), ApartioConsts.DbSchema);
             typeBuilder.ConfigureByConvention();
-            typeBuilder.HasIndex(x => new { x.UserId, x.HousingId, x.BlockId, x.UnitId }).IsUnique().HasFilter(null);
+            typeBuilder.HasIndex(x => new { x.UserId, x.HousingId, x.BlockId, x.UnitId }).IsUnique().HasFilter("[IsDeleted] = 0");
         });
         builder.Entity<Block>(typeBuilder =>
         {

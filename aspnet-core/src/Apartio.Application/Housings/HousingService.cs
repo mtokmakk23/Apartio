@@ -1,6 +1,7 @@
 using Apartio.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Memory;
+using System.Linq.Expressions;
 using Volo.Abp;
 using Volo.Abp.Authorization;
 using Volo.Abp.Authorization.Permissions;
@@ -14,16 +15,22 @@ public class HousingService(
     IUserHousingAssignmentRepository userHousingAssignmentRepository,
     IMemoryCache cache,
     IBlockRepository blockRepository,
-    ICircleRepository circleRepository,
     IUnitRepository unitRepository,
     IHousingTypeRepository housingTypeRepository,
     IPermissionChecker permissionChecker) : ApartioAppService, IHousingAppService
 {
-    [Authorize(ApartioPermissions.UserAdmin)]
+    [Authorize(ApartioPermissions.HousingManage)]
     public async Task CreateHousingAsync(CreateOrUpdateHousing prop)
     {
         var property = new Housing(prop.Name, prop.City, prop.Town, prop.Type, prop.Adress, prop.PostalCode, prop.Email, prop.Phone, prop.IsDelayCompensation, prop.DelayCompensationRate, prop.LastPaymentDay);
         await housingRepository.InsertAsync(property, autoSave: true);
+
+        // The creator gets a site-level assignment so the new site is visible and manageable for them.
+        if (CurrentUser.Id is Guid creatorId)
+        {
+            var assignment = new UserHousingAssignment(GuidGenerator.Create(), creatorId, property.Id);
+            await userHousingAssignmentRepository.InsertAsync(assignment, autoSave: true);
+        }
     }
 
     [Authorize(ApartioPermissions.HousingManage)]
@@ -31,6 +38,12 @@ public class HousingService(
     {
         await EnsureSiteManagementAccessAsync(id);
         var property = await housingRepository.GetAsync(id);
+        var blocks = await blockRepository.GetListAsync(x => x.HousingId == id);
+        foreach (var block in blocks)
+        {
+            await SoftDeleteBlockAsync(block);
+        }
+        await SoftDeleteAssignmentsAsync(a => a.HousingId == id);
         await housingRepository.DeleteAsync(property, autoSave: true);
     }
 
@@ -206,6 +219,19 @@ public class HousingService(
     }
 
     /// <summary>
+    /// Soft-deletes the assignments that match the predicate. Called when a site, block or unit is
+    /// deleted, so no assignment points to a deleted target.
+    /// </summary>
+    private async Task SoftDeleteAssignmentsAsync(Expression<Func<UserHousingAssignment, bool>> predicate)
+    {
+        var assignments = await userHousingAssignmentRepository.GetListAsync(predicate);
+        if (assignments.Count > 0)
+        {
+            await userHousingAssignmentRepository.DeleteManyAsync(assignments, autoSave: true);
+        }
+    }
+
+    /// <summary>
     /// Returns the current user's assignments, or null when the user is a System Admin (no scope limit).
     /// </summary>
     private async Task<List<UserHousingAssignment>?> GetAssignmentsAsync()
@@ -250,6 +276,26 @@ public class HousingService(
             throw new AbpAuthorizationException();
         }
     }
+
+    /// <summary>
+    /// Checks that the user can write units in this block. Used by unit and circle writes,
+    /// which need the BlockManage permission and a site-level or block-level assignment.
+    /// </summary>
+    private async Task EnsureBlockWriteAccessAsync(Guid blockId)
+    {
+        var block = await blockRepository.GetAsync(blockId);
+        await EnsureBlockAccessAsync(block.HousingId, block.Id);
+    }
+
+    /// <summary>
+    /// A unit is visible when the user has a site-level or block-level assignment for its block,
+    /// or an assignment for the unit itself.
+    /// </summary>
+    private static bool IsUnitVisible(List<UserHousingAssignment>? assignments, Unit unit, Guid housingId) =>
+        assignments is null
+        || assignments.Any(a =>
+            a.HousingId == housingId
+            && (a.UnitId == unit.Id || (a.UnitId is null && (a.BlockId is null || a.BlockId == unit.BlockId))));
 
     public async Task<HousingDto> GetSelectedHousingAsync()
     {
@@ -342,6 +388,24 @@ public class HousingService(
     {
         var block = await blockRepository.GetAsync(id);
         await EnsureBlockAccessAsync(block.HousingId, block.Id);
+        await SoftDeleteBlockAsync(block);
+    }
+
+    /// <summary>
+    /// Soft-deletes a block together with its units and every assignment that points to the block or its units.
+    /// The caller checks access.
+    /// </summary>
+    private async Task SoftDeleteBlockAsync(Block block)
+    {
+        var units = await unitRepository.GetListAsync(u => u.BlockId == block.Id);
+        if (units.Count > 0)
+        {
+            var unitIds = units.Select(u => u.Id).ToList();
+            await SoftDeleteAssignmentsAsync(a => a.UnitId != null && unitIds.Contains(a.UnitId.Value));
+            await unitRepository.DeleteManyAsync(units, autoSave: true);
+        }
+
+        await SoftDeleteAssignmentsAsync(a => a.BlockId == block.Id);
         await blockRepository.DeleteAsync(block, autoSave: true);
     }
 
@@ -373,45 +437,12 @@ public class HousingService(
         await blockRepository.UpdateAsync(block, autoSave: true);
     }
 
-    public async Task UpdateCircleAsync(Guid id, CreateOrUpdateCircle prop)
-    {
-        var circle = await circleRepository.GetAsync(id);
-        circle.SetCircleName(prop.CircleName);
-        circle.BlockId = prop.BlockId;
-        circle.HomeOwnerId = prop.HomeOwnerId;
-        circle.HirerId = prop.HirerId;
-        await circleRepository.UpdateAsync(circle, autoSave: true);
-    }
-
-    public async Task CreateCircleAsync(CreateOrUpdateCircle prop)
-    {
-        var circle = new Circle(prop.BlockId, prop.CircleName, prop.HomeOwnerId, prop.HirerId);
-        await circleRepository.InsertAsync(circle, autoSave: true);
-    }
-
-    public async Task DeleteCircle(Guid id)
-    {
-        var circle = await circleRepository.GetAsync(id);
-        await circleRepository.DeleteAsync(circle, autoSave: true);
-    }
-
-    public async Task<List<CircleDto>> GetCircleListAsync(Guid blockId)
-    {
-        var circleQuery = await circleRepository.GetQueryableAsync();
-        var blockQuery = await blockRepository.GetQueryableAsync();
-        var housing = await GetSelectedHousingAsync();
-
-        var circles = from c in circleQuery
-                      join b in blockQuery on c.BlockId equals b.Id
-                      where b.HousingId == housing.Id && c.BlockId == blockId
-                      select c;
-        return ObjectMapper.Map<List<Circle>, List<CircleDto>>([.. circles]);
-    }
-
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task CreateUnitAsync(CreateOrUpdateUnit prop)
     {
         ArgumentNullException.ThrowIfNull(prop);
 
+        await EnsureBlockWriteAccessAsync(prop.BlockId);
         var block = await blockRepository.FindAsync(prop.BlockId);
         var unit = new Unit(
             prop.BlockId,
@@ -425,6 +456,7 @@ public class HousingService(
         await unitRepository.InsertAsync(unit, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task CreateBulkUnitsAsync(CreateBulkUnitsDto prop)
     {
         ArgumentNullException.ThrowIfNull(prop);
@@ -433,6 +465,8 @@ public class HousingService(
         {
             throw new UserFriendlyException("Eklenecek bağımsız bölüm listesi boş olamaz!");
         }
+
+        await EnsureBlockWriteAccessAsync(prop.BlockId);
 
         var block = await blockRepository.FindAsync(prop.BlockId);
         var maxFloors = block?.TotalFloors;
@@ -451,12 +485,18 @@ public class HousingService(
         await unitRepository.InsertManyAsync(units, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task UpdateUnitAsync(Guid id, CreateOrUpdateUnit prop)
     {
         ArgumentNullException.ThrowIfNull(prop);
 
         var unit = await unitRepository.GetAsync(id);
+        await EnsureBlockWriteAccessAsync(unit.BlockId);
         var targetBlockId = prop.BlockId != Guid.Empty ? prop.BlockId : unit.BlockId;
+        if (targetBlockId != unit.BlockId)
+        {
+            await EnsureBlockWriteAccessAsync(targetBlockId);
+        }
         var block = await blockRepository.FindAsync(targetBlockId);
 
         unit.SetUnitNumber(string.IsNullOrWhiteSpace(prop.UnitNumber) ? prop.CircleName : prop.UnitNumber);
@@ -470,6 +510,7 @@ public class HousingService(
         await unitRepository.UpdateAsync(unit, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task UpdateBulkUnitsAsync(UpdateBulkUnitsDto prop)
     {
         ArgumentNullException.ThrowIfNull(prop);
@@ -481,6 +522,16 @@ public class HousingService(
 
         var unitIds = prop.Units.Select(u => u.Id).ToList();
         var units = await unitRepository.GetListAsync(u => unitIds.Contains(u.Id));
+
+        // Check both the current blocks and the requested target blocks before changing anything.
+        var affectedBlockIds = units.Select(u => u.BlockId)
+            .Concat(prop.Units.Select(u => u.BlockId))
+            .Where(id => id != Guid.Empty)
+            .Distinct();
+        foreach (var blockId in affectedBlockIds)
+        {
+            await EnsureBlockWriteAccessAsync(blockId);
+        }
 
         var blockIds = prop.Units.Select(u => u.BlockId).Where(id => id != Guid.Empty).Distinct().ToList();
         var blocks = await blockRepository.GetListAsync(b => blockIds.Contains(b.Id));
@@ -511,12 +562,16 @@ public class HousingService(
         await unitRepository.UpdateManyAsync(units, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task DeleteUnitAsync(Guid id)
     {
         var unit = await unitRepository.GetAsync(id);
+        await EnsureBlockWriteAccessAsync(unit.BlockId);
+        await SoftDeleteAssignmentsAsync(a => a.UnitId == id);
         await unitRepository.DeleteAsync(unit, autoSave: true);
     }
 
+    [Authorize(ApartioPermissions.BlockManage)]
     public async Task DeleteBulkUnitsAsync(DeleteBulkUnitsDto prop)
     {
         ArgumentNullException.ThrowIfNull(prop);
@@ -527,6 +582,12 @@ public class HousingService(
         }
 
         var units = await unitRepository.GetListAsync(u => prop.UnitIds.Contains(u.Id));
+        foreach (var blockId in units.Select(u => u.BlockId).Distinct())
+        {
+            await EnsureBlockWriteAccessAsync(blockId);
+        }
+        var deletedUnitIds = units.Select(u => u.Id).ToList();
+        await SoftDeleteAssignmentsAsync(a => a.UnitId != null && deletedUnitIds.Contains(a.UnitId.Value));
         await unitRepository.DeleteManyAsync(units, autoSave: true);
     }
 
@@ -546,7 +607,10 @@ public class HousingService(
                     where b.HousingId == housing.Id
                     select new { Unit = u, b.BlockName };
 
-        var list = query.ToList();
+        var assignments = await GetAssignmentsAsync();
+        var list = query.ToList()
+            .Where(x => IsUnitVisible(assignments, x.Unit, housing.Id))
+            .ToList();
         return [.. list.Select(x =>
         {
             var dto = ObjectMapper.Map<Unit, UnitDto>(x.Unit);

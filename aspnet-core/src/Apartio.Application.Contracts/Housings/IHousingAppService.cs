@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Volo.Abp.Application.Services;
 
 namespace Apartio.Housings;
@@ -19,11 +16,6 @@ public interface IHousingAppService : IApplicationService
 	Task CreateBlockAsync(CreateOrUpdateBlock prop);
 	Task DeleteBlock(Guid id);
 	Task<List<BlockDto>> GetBlockListAsync(GetBlockListInput? input = null);
-
-	Task UpdateCircleAsync(Guid id, CreateOrUpdateCircle prop);
-	Task CreateCircleAsync(CreateOrUpdateCircle prop);
-	Task DeleteCircle(Guid id);
-	Task<List<CircleDto>> GetCircleListAsync(Guid blockId);
 
 	Task UpdateUnitAsync(Guid id, CreateOrUpdateUnit prop);
 	Task CreateUnitAsync(CreateOrUpdateUnit prop);

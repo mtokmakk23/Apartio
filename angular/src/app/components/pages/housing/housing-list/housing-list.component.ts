@@ -1,9 +1,12 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { PermissionService } from '@abp/ng.core';
 import { HousingService, BlockDto, UnitDto, CreateOrUpdateUnit, HousingDto, CreateBulkUnitsDto, UpdateBulkUnitsDto, DeleteBulkUnitsDto } from '@proxy/housings';
 import { FloorResidentService, FloorResidentDto } from '@proxy/floor-residents';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { UnitViewModel, BulkUnitItem, BulkUnitForm, BulkEditUnitItem } from '../housing.model';
 import { EventService } from 'src/app/core/services/event.service';
+
+const UNIT_WRITE_PERMISSION = 'SitePermGroup.BlockManage';
 
 @Component({
   selector: 'app-housing-list',
@@ -42,6 +45,7 @@ export class HousingListComponent implements OnInit, OnDestroy {
 
   // Single Unit Modal
   isSingleModalOpen: boolean = false;
+  isViewOnly: boolean = false;
   selectedUnit: UnitViewModel | null = null;
   isDeleteModalOpen: boolean = false;
   unitIdToDelete: string | null = null;
@@ -94,14 +98,17 @@ export class HousingListComponent implements OnInit, OnDestroy {
   isBulkDeleting: boolean = false;
 
   private housingSubscription?: Subscription;
+  canManageUnits = false;
 
   constructor(
     private housingService: HousingService,
     private floorResidentService: FloorResidentService,
-    private eventService: EventService
+    private eventService: EventService,
+    private permissionService: PermissionService
   ) { }
 
   async ngOnInit(): Promise<void> {
+    this.canManageUnits = this.permissionService.getGrantedPolicy(UNIT_WRITE_PERMISSION);
     await this.loadData();
 
     this.housingSubscription = this.eventService.subscribe('housingChanged', async () => {
@@ -201,6 +208,7 @@ export class HousingListComponent implements OnInit, OnDestroy {
   // --- Single Unit Operations ---
   openCreateModal() {
     this.selectedUnit = null;
+    this.isViewOnly = false;
     this.validationError = '';
     const defaultBlockId = (this.selectedBlockId && this.blocks.some(b => b.id === this.selectedBlockId))
       ? this.selectedBlockId
@@ -217,6 +225,7 @@ export class HousingListComponent implements OnInit, OnDestroy {
 
   openEditModal(unit: UnitViewModel) {
     this.selectedUnit = unit;
+    this.isViewOnly = false;
     this.validationError = '';
     this.form = {
       blockId: unit.blockId,
@@ -229,6 +238,11 @@ export class HousingListComponent implements OnInit, OnDestroy {
       hirerId: unit.hirerId
     };
     this.isSingleModalOpen = true;
+  }
+
+  openViewModal(unit: UnitViewModel) {
+    this.openEditModal(unit);
+    this.isViewOnly = true;
   }
 
   getSelectedBlockMaxFloors(): number | undefined {

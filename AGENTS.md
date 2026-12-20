@@ -10,6 +10,7 @@ Bu dosya, Apartio projesinde çalışan tüm yapay zeka asistanları (Antigravit
 - **Backend:** `aspnet-core/` — .NET 8/9, C#, ABP Framework (Domain-Driven Design - DDD), Entity Framework Core, SQL Server, Redis.
 - **Konut Hiyerarşisi:**
   `Housing` (Site / Tesis / Apartman) ➔ `Block` (Blok / Yapı) ➔ `Unit` (Bağımsız Bölüm / Daire / Dükkan / Ofis)
+- **Eski isimlendirme:** Kaldırılmakta olan eski isimlendirmeler için yeni kullanım eklenmez; yerine güncel karşılığı kullanılır.
 
 ---
 
@@ -23,6 +24,8 @@ Bu dosya, Apartio projesinde çalışan tüm yapay zeka asistanları (Antigravit
 - **Domain & Application Katmanı:** Tüm iş kuralları katmanlı mimariye (DDD) uygun şekilde `Application` servislerinde (örn. `HousingAppService`), `Domain` servislerinde veya Entity / Manager sınıflarında yer almalıdır.
 - **Repository Katmanı:** `EntityFrameworkCore` veya custom repository katmanında **kesinlikle iş kuralı (business rule) bulunmamalıdır**. Repository'ler yalnızca veri sorgulama (query), ekleme/güncelleme/silme ve persistence operasyonlarından sorumlu olmalıdır.
 - **API / Controller Katmanı:** Controller sınıfları ince (thin) kalmalı; iş mantığı içermemeli, gelen HTTP isteklerini doğrudan ilgili Application Service'e yönlendirmelidir.
+- **Erişim kapsamı:** Veri okuma, kullanıcının yetki kapsamıyla sınırlandırılır ve kapsam kontrolü Application Service katmanında yapılır.
+- **Silme ve ilişkili veriler:** Bir kayıt silindiğinde bağlı alt kayıtlar ve ilişkili yetki kayıtları da tutarlı şekilde silinir (soft delete tercih edilir). Benzersiz indeksler yalnızca aktif kayıtlar üzerinde tanımlanır.
 
 ---
 
@@ -33,6 +36,8 @@ Bu dosya, Apartio projesinde çalışan tüm yapay zeka asistanları (Antigravit
 - Butonlar her zaman ne işe yaradığını açıkça belirten metinler içermelidir (örn: `Düzenle`, `Sil`, `QR Kod`, `Detay`).
 - Buton renkleri amaca uygun ve yumuşak tonlarda seçilmelidir (örn: `btn-soft-primary`, `btn-soft-danger`, `btn-soft-info`).
 - **Tema Uyumluluğu:** Buton renkleri hem açık hem de koyu tema seçildiğinde rahatlıkla görünebilir, okunabilir ve yeterli kontrastı sağlayacak şekilde olmalıdır.
+- **Buton–yetki eşleşmesi:** Arayüzdeki her buton, arkasındaki backend işleminin yetki kuralıyla aynı izne bağlanır.
+- **Salt okunur görünüm:** Düzenleme yetkisi olmayan kullanıcılara, düzenleme formunun salt okunur hali sunulur; yetkisi olanlar doğrudan düzenleme butonunu kullanır.
 
 ### 3.2. Kullanıcı Deneyimi (UI/UX) ve Hiyerarşik Veri Gösterimi
 - **Temiz ve Zahmetsiz UI/UX:** Arayüzler modern, sade ve kullanıcının bilişsel yükünü (zorlanmasını) minimuma indirecek şekilde tasarlanmalıdır. Gereksiz tıklamalardan, karmaşık formlardan ve ekranı boğan kalabalık öğelerden kaçınılmalıdır.
@@ -89,3 +94,5 @@ Bu dosya, Apartio projesinde çalışan tüm yapay zeka asistanları (Antigravit
 
 - **Angular Doğrulama:** Arayüz değişiklikleri sonrasında `npx ng build --configuration development` çalıştırılarak derleme ve tip hataları doğrulanmalıdır.
 - **Backend Kilitleri (.NET):** Backend servisi (`Apartio.HttpApi.Host` veya `dotnet run`) arka planda çalışırken gereksiz derleme (`dotnet build`) başlatılmamalıdır (Windows dosya kilidi `MSB3026` hatasını önlemek için).
+- **Veritabanı migration'ları:** Migration üretmeden önce çalışan bir servis olmadığı kontrol edilir; veritabanına uygulama kararı kullanıcıya bırakılır.
+- **Doğrulama bildirimi:** Yalnızca başarılı derleme, bir değişikliğin çalıştığı anlamına gelmez; test edilmediyse bu belirtilir.

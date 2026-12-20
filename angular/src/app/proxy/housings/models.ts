@@ -22,24 +22,10 @@ export interface BlockDto extends EntityDto<string> {
   totalFloors?: number;
 }
 
-export interface CircleDto extends EntityDto<string> {
-  blockId?: string;
-  circleName?: string;
-  homeOwnerId?: string;
-  hirerId?: string;
-}
-
 export interface CreateOrUpdateBlock extends ExtensibleObject {
   blockName?: string;
   elevatorCount?: number;
   totalFloors?: number;
-}
-
-export interface CreateOrUpdateCircle extends ExtensibleObject {
-  blockId?: string;
-  circleName?: string;
-  homeOwnerId?: string;
-  hirerId?: string;
 }
 
 export interface CreateOrUpdateHousing extends ExtensibleObject {

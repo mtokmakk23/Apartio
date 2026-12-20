@@ -98,16 +98,16 @@
             </select>
           </div>
           <div class="col-md-5 text-end d-flex justify-content-end gap-2">
-            <button class="btn btn-soft-info btn-sm btn-label" (click)="openBulkEditModal()">
+            <button *ngIf="canManageUnits" class="btn btn-soft-info btn-sm btn-label" (click)="openBulkEditModal()">
               <i class="ri-edit-2-line label-icon align-middle fs-16 me-2"></i>
               Toplu Düzenle
               <span *ngIf="getSelectedCount() > 0" class="badge bg-info text-white ms-1">{{ getSelectedCount() }}</span>
             </button>
-            <button class="btn btn-soft-success btn-sm btn-label" (click)="openBulkModal()">
+            <button *ngIf="canManageUnits" class="btn btn-soft-success btn-sm btn-label" (click)="openBulkModal()">
               <i class="ri-stack-line label-icon align-middle fs-16 me-2"></i>
               Toplu Daire Ekle
             </button>
-            <button class="btn btn-primary btn-sm btn-label" (click)="openCreateModal()">
+            <button *ngIf="canManageUnits" class="btn btn-primary btn-sm btn-label" (click)="openCreateModal()">
               <i class="ri-add-line label-icon align-middle fs-16 me-2"></i>
               Yeni Birim Ekle
             </button>
@@ -122,10 +122,10 @@
           <span class="fw-semibold">{{ getSelectedCount() }} daire seçildi</span>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-sm btn-primary" (click)="openBulkEditModal()">
+          <button *ngIf="canManageUnits" class="btn btn-sm btn-primary" (click)="openBulkEditModal()">
             <i class="ri-edit-line me-1"></i> Seçilenleri Toplu Düzenle
           </button>
-          <button class="btn btn-sm btn-danger" (click)="openBulkDeleteModal()">
+          <button *ngIf="canManageUnits" class="btn btn-sm btn-danger" (click)="openBulkDeleteModal()">
             <i class="ri-delete-bin-line me-1"></i> Seçilenleri Sil
           </button>
           <button class="btn btn-sm btn-soft-secondary" (click)="clearSelection()">
@@ -143,7 +143,7 @@
           <table class="table table-hover table-nowrap align-middle mb-0">
             <thead class="table-light">
               <tr>
-                <th style="width: 40px;" class="text-center">
+                <th *ngIf="canManageUnits" style="width: 40px;" class="text-center">
                   <input type="checkbox" class="form-check-input"
                     [checked]="isAllSelected()"
                     [indeterminate]="isIndeterminate()"
@@ -166,7 +166,7 @@
             </thead>
             <tbody>
               <tr *ngFor="let unit of filteredUnits" [class.table-active]="selectedUnitIds.has(unit.id!)">
-                <td class="text-center" (click)="$event.stopPropagation()">
+                <td *ngIf="canManageUnits" class="text-center" (click)="$event.stopPropagation()">
                   <input type="checkbox" class="form-check-input"
                     [checked]="selectedUnitIds.has(unit.id!)"
                     (change)="toggleSelectUnit(unit.id!)" />
@@ -209,16 +209,21 @@
                   <span *ngIf="!unit.hirerName" class="text-muted">—</span>
                 </td>
                 <td class="text-center">
+                  <button *ngIf="!canManageUnits" class="btn btn-sm btn-soft-info me-1" (click)="openViewModal(unit)">
+                    <i class="ri-eye-line me-1"></i> Detay
+                  </button>
+                  <ng-container *ngIf="canManageUnits">
                   <button class="btn btn-sm btn-soft-primary me-1" (click)="openEditModal(unit)">
                     <i class="ri-edit-line me-1"></i> Düzenle
                   </button>
                   <button class="btn btn-sm btn-soft-danger" (click)="confirmDelete(unit.id!)">
                     <i class="ri-delete-bin-line me-1"></i> Sil
                   </button>
+                  </ng-container>
                 </td>
               </tr>
               <tr *ngIf="filteredUnits.length === 0">
-                <td colspan="9" class="text-center text-muted py-4">Kayıt bulunamadı</td>
+                <td [attr.colspan]="canManageUnits ? 9 : 8" class="text-center text-muted py-4">Kayıt bulunamadı</td>
               </tr>
             </tbody>
           </table>
@@ -235,7 +240,7 @@
       <div class="modal-header">
         <h5 class="modal-title">
           <i class="ri-building-line me-2"></i>
-          {{ selectedUnit ? 'Birim Düzenle' : 'Yeni Bağımsız Bölüm Ekle' }}
+          {{ isViewOnly ? 'Birim Detayı' : (selectedUnit ? 'Birim Düzenle' : 'Yeni Bağımsız Bölüm Ekle') }}
         </h5>
         <button type="button" class="btn-close" (click)="isSingleModalOpen = false"></button>
       </div>
@@ -243,17 +248,17 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label class="form-label">Kapı / Birim No <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" [(ngModel)]="form.unitNumber" placeholder="Örn: 1, 12A, Dükkan-1" />
+            <input type="text" class="form-control" [(ngModel)]="form.unitNumber" [disabled]="isViewOnly" placeholder="Örn: 1, 12A, Dükkan-1" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Birim Türü <span class="text-danger">*</span></label>
-            <select class="form-select" [(ngModel)]="form.unitType">
+            <select class="form-select" [(ngModel)]="form.unitType" [disabled]="isViewOnly">
               <option *ngFor="let t of UNIT_TYPES" [value]="t">{{ t }}</option>
             </select>
           </div>
           <div class="col-md-3 mb-3">
             <label class="form-label">Blok / Yapı <span class="text-danger">*</span></label>
-            <select class="form-select" [(ngModel)]="form.blockId">
+            <select class="form-select" [(ngModel)]="form.blockId" [disabled]="isViewOnly">
               <option value="">Seçiniz</option>
               <option *ngFor="let b of blocks" [value]="b.id">{{ b.blockName }}</option>
             </select>
@@ -263,27 +268,27 @@
               Bulunduğu Kat
               <span *ngIf="getSelectedBlockMaxFloors()" class="text-muted fs-11">(Maks: {{ getSelectedBlockMaxFloors() }})</span>
             </label>
-            <input type="number" class="form-control" [(ngModel)]="form.floor"
+            <input type="number" class="form-control" [(ngModel)]="form.floor" [disabled]="isViewOnly"
               [max]="getSelectedBlockMaxFloors() || null" placeholder="1" />
           </div>
           <div class="col-md-3 mb-3">
             <label class="form-label">Brüt m²</label>
-            <input type="number" class="form-control" [(ngModel)]="form.grossSquareMeters" placeholder="120" />
+            <input type="number" class="form-control" [(ngModel)]="form.grossSquareMeters" [disabled]="isViewOnly" placeholder="120" />
           </div>
           <div class="col-md-3 mb-3">
             <label class="form-label">Net m²</label>
-            <input type="number" class="form-control" [(ngModel)]="form.netSquareMeters" placeholder="95" />
+            <input type="number" class="form-control" [(ngModel)]="form.netSquareMeters" [disabled]="isViewOnly" placeholder="95" />
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Ev Sahibi (Mülk Sahibi)</label>
-            <select class="form-select" [(ngModel)]="form.homeOwnerId">
+            <select class="form-select" [(ngModel)]="form.homeOwnerId" [disabled]="isViewOnly">
               <option value="">Seçiniz (Yok / Boş)</option>
               <option *ngFor="let f of floorResidents" [value]="f.id">{{ f.name }} {{ f.surname }}</option>
             </select>
           </div>
           <div class="col-md-6 mb-3">
             <label class="form-label">Kiracı</label>
-            <select class="form-select" [(ngModel)]="form.hirerId">
+            <select class="form-select" [(ngModel)]="form.hirerId" [disabled]="isViewOnly">
               <option value="">Seçiniz (Yok / Boş)</option>
               <option *ngFor="let f of floorResidents" [value]="f.id">{{ f.name }} {{ f.surname }}</option>
             </select>
@@ -295,8 +300,8 @@
           <i class="ri-error-warning-line me-1"></i> {{ validationError }}
         </div>
         <div class="d-flex justify-content-end gap-2">
-          <button class="btn btn-light" (click)="isSingleModalOpen = false; validationError = ''">İptal</button>
-          <button class="btn btn-primary" (click)="saveUnit()">
+          <button class="btn btn-light" (click)="isSingleModalOpen = false; validationError = ''">{{ isViewOnly ? 'Kapat' : 'İptal' }}</button>
+          <button *ngIf="!isViewOnly" class="btn btn-primary" (click)="saveUnit()">
             <i class="ri-save-line me-1"></i> Kaydet
           </button>
         </div>

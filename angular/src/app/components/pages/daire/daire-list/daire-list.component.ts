@@ -40,11 +40,11 @@ export class DaireListComponent implements OnInit {
   constructor(private housingService:HousingService){}
   async ngOnInit(): Promise<void> {
     this.filtrele();
-    await this.getCircleList();
+    await this.loadUnits();
   }
 
-  getCircleList=async()=>{
-    var list=await firstValueFrom(this.housingService.getUnitList());
+  async loadUnits(): Promise<void> {
+    await firstValueFrom(this.housingService.getUnitList());
   }
 
   filtrele() {

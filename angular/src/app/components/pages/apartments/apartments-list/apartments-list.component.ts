@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { EventService } from 'src/app/core/services/event.service';
 
 const BLOCK_MANAGE_PERMISSION = 'SitePermGroup.BlockManage';
+const HOUSING_MANAGE_PERMISSION = 'SitePermGroup.HousingManage';
 
 @Component({
   selector: 'app-apartments-list',
@@ -37,6 +38,9 @@ export class ApartmentsListComponent implements OnInit {
   acikSiteler: { [housingId: string]: boolean } = {};
   bloksMap: { [housingId: string]: BlockDto[] } = {};
   canManageBlocks = false;
+  canManageHousing = false;
+  canCreateHousing = false;
+  isViewOnly = false;
   blokYukleniyorMap: { [housingId: string]: boolean } = {};
   blokHataMap: { [housingId: string]: string } = {};
 
@@ -85,6 +89,8 @@ export class ApartmentsListComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.canManageBlocks = this.permissionService.getGrantedPolicy(BLOCK_MANAGE_PERMISSION);
+    this.canManageHousing = this.permissionService.getGrantedPolicy(HOUSING_MANAGE_PERMISSION);
+    this.canCreateHousing = this.permissionService.getGrantedPolicy(HOUSING_MANAGE_PERMISSION);
     await this.verileriYukle();
   }
 
@@ -153,6 +159,7 @@ export class ApartmentsListComponent implements OnInit {
 
   yeniApartman() {
     this.seciliApartman = null;
+    this.isViewOnly = false;
     this.validationHata = '';
     this.formVergiDairesi = '';
     this.formVergiNo = '';
@@ -163,6 +170,7 @@ export class ApartmentsListComponent implements OnInit {
 
   duzenle(apartman: HousingDto) {
     this.seciliApartman = apartman;
+    this.isViewOnly = false;
     this.validationHata = '';
     this.formVergiDairesi = (apartman as any).vergiDairesi || '';
     this.formVergiNo = (apartman as any).vergiNo || '';
@@ -170,6 +178,11 @@ export class ApartmentsListComponent implements OnInit {
     this.form = { ...apartman };
     this.loadDistrict(apartman.city);
     this.showModal = true;
+  }
+
+  openViewModal(apartman: HousingDto) {
+    this.duzenle(apartman);
+    this.isViewOnly = true;
   }
 
   async kaydet() {

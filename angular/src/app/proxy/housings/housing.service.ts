@@ -1,4 +1,4 @@
-import type { BlockDto, CircleDto, CreateBulkUnitsDto, CreateOrUpdateBlock, CreateOrUpdateCircle, CreateOrUpdateHousing, CreateOrUpdateUnit, DeleteBulkUnitsDto, GetBlockListInput, HousingDto, HousingTypeDto, UnitDto, UpdateBulkUnitsDto } from './models';
+import type { BlockDto, CreateBulkUnitsDto, CreateOrUpdateBlock, CreateOrUpdateHousing, CreateOrUpdateUnit, DeleteBulkUnitsDto, GetBlockListInput, HousingDto, HousingTypeDto, UnitDto, UpdateBulkUnitsDto } from './models';
 import { RestService, Rest } from '@abp/ng.core';
 import { Injectable } from '@angular/core';
 import { Observable, finalize, shareReplay } from 'rxjs';
@@ -23,15 +23,6 @@ export class HousingService {
     this.restService.request<any, void>({
       method: 'POST',
       url: '/api/app/housing/block',
-      body: prop,
-    },
-    { apiName: this.apiName,...config });
-  
-
-  createCircle = (prop: CreateOrUpdateCircle, config?: Partial<Rest.Config>) =>
-    this.restService.request<any, void>({
-      method: 'POST',
-      url: '/api/app/housing/circle',
       body: prop,
     },
     { apiName: this.apiName,...config });
@@ -80,14 +71,6 @@ export class HousingService {
     { apiName: this.apiName,...config });
   
 
-  deleteCircleById = (id: string, config?: Partial<Rest.Config>) =>
-    this.restService.request<any, void>({
-      method: 'DELETE',
-      url: `/api/app/housing/${id}/circle`,
-    },
-    { apiName: this.apiName,...config });
-  
-
   deleteUnit = (id: string, config?: Partial<Rest.Config>) =>
     this.restService.request<any, void>({
       method: 'DELETE',
@@ -111,14 +94,6 @@ export class HousingService {
       method: 'GET',
       url: '/api/app/housing/block-list',
       params: { housingId: input?.housingId, housingIds: input?.housingIds, housingIdList: input?.housingIdList },
-    },
-    { apiName: this.apiName,...config });
-  
-
-  getCircleList = (blockId: string, config?: Partial<Rest.Config>) =>
-    this.restService.request<any, CircleDto[]>({
-      method: 'GET',
-      url: `/api/app/housing/circle-list/${blockId}`,
     },
     { apiName: this.apiName,...config });
   
@@ -177,15 +152,6 @@ export class HousingService {
     this.restService.request<any, void>({
       method: 'PUT',
       url: `/api/app/housing/${id}/block`,
-      body: prop,
-    },
-    { apiName: this.apiName,...config });
-  
-
-  updateCircle = (id: string, prop: CreateOrUpdateCircle, config?: Partial<Rest.Config>) =>
-    this.restService.request<any, void>({
-      method: 'PUT',
-      url: `/api/app/housing/${id}/circle`,
       body: prop,
     },
     { apiName: this.apiName,...config });

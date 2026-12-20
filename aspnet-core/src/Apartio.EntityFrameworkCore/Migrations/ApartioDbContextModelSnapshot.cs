@@ -17,7 +17,7 @@ partial class ApartioDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215193533_AddUserHousingAssignments";
+    public override string LastMigrationId => "20261220001214_SoftDeleteUserHousingAssignments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -770,6 +770,12 @@ partial class ApartioDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("HousingId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false)
+                    .HasColumnName("IsDeleted");
+
                 b.Property<DateTime?>("LastModificationTime")
                     .HasColumnType("datetime2")
                     .HasColumnName("LastModificationTime");
@@ -787,7 +793,8 @@ partial class ApartioDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("UserId", "HousingId", "BlockId", "UnitId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
 
                 b.ToTable("AppUserHousingAssignments");
             });
